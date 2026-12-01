@@ -231,10 +231,12 @@ class VistaNuevaRevisionTests(TestCase):
         self.assertIsNone(r.context["documento"])
         self.assertContains(r, "documento de texto")
 
-    def test_sin_api_key_redirige_al_registro(self):
+    def test_sin_api_key_se_puede_entrar(self):
+        """Leer el documento y verificar el formato no necesitan API key."""
         self.client.post(reverse("usuarios:quitar_api_key"))
         r = self.client.get(reverse("documentos:nueva_revision"))
-        self.assertRedirects(r, reverse("usuarios:api_key") + "?next=/documentos/nueva/")
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.context["tiene_api_key"])
 
     def test_despues_de_registrar_vuelve_a_la_revision(self):
         self.client.post(reverse("usuarios:quitar_api_key"))

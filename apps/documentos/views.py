@@ -2,17 +2,18 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 from apps.agente.forms import RevisionForm
-from apps.usuarios.decorators import api_key_requerida
-from apps.usuarios.services import obtener_token_google
+from apps.usuarios.services import obtener_token_google, tiene_api_key
 
 from .forms import EnlaceDocumentoForm
 from .services import extraer_id_documento, leer_documento
 
 
 @login_required
-@api_key_requerida
 def nueva_revision(request):
-    """Recibe el enlace, verifica y lee el documento, y muestra un resumen con el formulario de revisión."""
+    """Recibe el enlace, verifica y lee el documento, y muestra las acciones disponibles.
+
+    Leer el documento y verificar el formato no necesitan API key; solo la revisión con el agente la pide.
+    """
     documento = None
     revision_form = None
     if request.method == "POST":
@@ -30,4 +31,5 @@ def nueva_revision(request):
         "form": form,
         "documento": documento,
         "revision_form": revision_form,
+        "tiene_api_key": tiene_api_key(request.session),
     })

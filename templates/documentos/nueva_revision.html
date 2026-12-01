@@ -67,6 +67,7 @@
 <div class="acciones">
     <section class="tarjeta resultado">
         <h2>Revisar con el agente</h2>
+        {% if tiene_api_key %}
         <form method="post" action="{% url 'agente:revisar' %}" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Revisando… puede tardar un par de minutos';">
             {% csrf_token %}
             {{ revision_form.documento_id }}
@@ -76,6 +77,12 @@
             <div class="separador"></div>
             <button class="boton" type="submit">Revisar documento</button>
         </form>
+        {% else %}
+        <p class="nota">La revisión con el agente usa el modelo de lenguaje de Claude y necesita tu API key.</p>
+        <p class="nota">La verificación de formato funciona sin ella.</p>
+        <div class="separador"></div>
+        <a class="boton" href="{% url 'usuarios:api_key' %}?next={% url 'documentos:nueva_revision' %}">Registrar API key</a>
+        {% endif %}
     </section>
 
     <section class="tarjeta resultado">
