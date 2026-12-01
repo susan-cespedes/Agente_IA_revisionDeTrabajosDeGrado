@@ -82,16 +82,21 @@ def verificar_documento(documento_id, access_token):
     return datos["name"]
 
 
-def leer_documento(documento_id, access_token):
-    """Verifica el documento y lee su contenido. Devuelve un DocumentoLeido.
+def obtener_documento_json(documento_id, access_token):
+    """Verifica el documento y devuelve el JSON completo de Google Docs (texto y formato).
 
+    Es la interfaz pública que usan otros módulos, como el de verificación de formato.
     El contenido no se guarda: se usa solo durante la solicitud (límite del perfil).
     """
     verificar_documento(documento_id, access_token)
     try:
-        documento_json = obtener_documento(documento_id, access_token)
+        return obtener_documento(documento_id, access_token)
     except ErrorGoogle as error:
         raise ValueError(_mensaje_de_error(error))
     except requests.RequestException:
         raise ValueError("No se pudo conectar con Google. Revisa tu conexión e intenta de nuevo.")
-    return leer_estructura(documento_json)
+
+
+def leer_documento(documento_id, access_token):
+    """Verifica el documento y lee su contenido. Devuelve un DocumentoLeido."""
+    return leer_estructura(obtener_documento_json(documento_id, access_token))

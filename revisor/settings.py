@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.usuarios",
     "apps.documentos",
     "apps.agente",
+    "apps.formato",
 ]
 
 MIDDLEWARE = [

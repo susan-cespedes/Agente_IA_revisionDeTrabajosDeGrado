@@ -52,5 +52,15 @@
         <button class="boton" type="submit">Revisar documento</button>
     </form>
 </section>
+
+<section class="tarjeta resultado">
+    <h2>Verificar formato (Guía UCB 2020)</h2>
+    <p class="nota">Revisa la hoja, los márgenes, la letra, el interlineado, la numeración y las tablas y figuras. No usa el modelo de lenguaje ni consume tokens.</p>
+    <form method="post" action="{% url 'formato:verificar' %}">
+        {% csrf_token %}
+        <input type="hidden" name="documento_id" value="{{ revision_form.initial.documento_id }}">
+        <button class="boton" type="submit">Verificar formato</button>
+    </form>
+</section>
 {% endif %}
 {% endblock %}

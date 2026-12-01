@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Verificación de formato{% endblock %}
+{% block contenido %}
+<section class="tarjeta resultado">
+    <h1>Verificación de formato</h1>
+    <p><strong>{{ resultado.titulo }}</strong> · Guía UCB 2020</p>
+    {% if resultado.cumple %}
+    <div class="aviso aviso-success">El documento cumple las {{ reglas|length }} reglas de formato verificadas.</div>
+    {% else %}
+    <p class="nota">
+        {{ resultado.incumplimientos|length }} incumplimientos:
+        {{ resultado.conteo.MAYOR }} mayores · {{ resultado.conteo.MENOR }} menores
+    </p>
+    {% endif %}
+</section>
+
+{% if not resultado.cumple %}
+<section class="tarjeta resultado">
+    <h2>Incumplimientos</h2>
+    {% for i in resultado.incumplimientos %}
+    <article class="observacion sev-{{ i.severidad|lower }}">
+        <p class="obs-cabecera">
+            <span class="sev">{{ i.severidad|title }}</span>
+            <code>{{ i.regla }}</code> · {{ i.nombre_regla }} · {{ i.seccion }}
+        </p>
+        {% if i.fragmento %}<blockquote>"{{ i.fragmento }}"</blockquote>{% endif %}
+        <p>{{ i.descripcion }}</p>
+    </article>
+    {% endfor %}
+</section>
+{% endif %}
+
+<section class="tarjeta resultado">
+    <details>
+        <summary>Reglas verificadas</summary>
+        <table class="datos">
+            {% for codigo, regla in reglas.items %}
+            <tr><th>{{ codigo }}</th><td>{{ regla.0 }} <span class="nota">(Guía UCB 2020, punto {{ regla.1 }})</span></td></tr>
+            {% endfor %}
+        </table>
+    </details>
+</section>
+
+<a class="boton secundario" href="{% url 'documentos:nueva_revision' %}">Verificar otro documento</a>
+{% endblock %}
