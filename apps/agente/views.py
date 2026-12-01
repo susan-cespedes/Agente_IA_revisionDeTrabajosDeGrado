@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
@@ -38,19 +37,14 @@ def revisar(request):
 
     revision = guardar_revision(request.user, datos["documento_id"], documento.titulo,
                                 datos["etapa"], datos["modalidad"], resultado)
-    messages.success(request, "Revisión guardada en tu historial.")
+    messages.success(request, "Revisión guardada en tus reportes.")
     return redirect("agente:detalle", pk=revision.pk)
 
 
 @login_required
 def historial(request):
-    """Lista las revisiones del usuario, de la más reciente a la más antigua."""
-    revisiones = request.user.revisiones.annotate(
-        criticas=Count("observaciones", filter=Q(observaciones__severidad="CRITICA")),
-        mayores=Count("observaciones", filter=Q(observaciones__severidad="MAYOR")),
-        menores=Count("observaciones", filter=Q(observaciones__severidad="MENOR")),
-    )
-    return render(request, "agente/historial.html", {"revisiones": revisiones})
+    """El historial ahora está en 'Mis reportes', junto con las verificaciones de formato."""
+    return redirect("usuarios:reportes")
 
 
 @login_required

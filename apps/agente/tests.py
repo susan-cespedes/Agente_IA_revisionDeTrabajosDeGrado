@@ -224,7 +224,7 @@ class VistasAgenteTests(TestCase):
         otro = obtener_o_crear_usuario("wilner.mena@ucb.edu.bo")
         Revision.objects.create(usuario=otro, documento_id="x", nombre_documento="Documento ajeno",
                                 etapa="PERFIL", modalidad="PROYECTO_GRADO", modelo=MODELO)
-        contenido = self.client.get(reverse("agente:historial")).content.decode()
+        contenido = self.client.get(reverse("usuarios:reportes")).content.decode()
         self.assertIn("Perfil de prueba", contenido)
         self.assertNotIn("Documento ajeno", contenido)
 

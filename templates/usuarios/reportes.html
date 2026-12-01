@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Mis reportes{% endblock %}
+{% block contenido %}
+<section class="tarjeta resultado">
+    <h1>Mis reportes</h1>
+    <p class="filtros">
+        <a href="?" class="{% if not tipo %}activo{% endif %}">Todos</a>
+        {% for clave, nombre in tipos.items %}
+        · <a href="?tipo={{ clave }}" class="{% if tipo == clave %}activo{% endif %}">{{ nombre }}</a>
+        {% endfor %}
+    </p>
+    {% if reportes %}
+    <table class="historial">
+        <thead>
+        <tr><th>Fecha</th><th>Documento</th><th>Tipo</th><th>Resultado</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for r in reportes %}
+        <tr>
+            <td>{{ r.fecha|date:"d/m/Y H:i" }}</td>
+            <td>
+                <a href="{{ r.url }}">{{ r.documento }}</a>
+                {% if r.simulado %}<span class="etiqueta">simulada</span>{% endif %}
+            </td>
+            <td>{{ r.tipo_texto }}<div class="nota">{{ r.detalle }}</div></td>
+            <td>{% for clase, numero in r.conteo %}<span class="cuenta sev-{{ clase }}">{{ numero }}</span> {% endfor %}</td>
+            <td><a href="{{ r.url_pdf }}">PDF</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="nota">Colores: <span class="cuenta sev-critica">críticas</span> <span class="cuenta sev-mayor">mayores</span> <span class="cuenta sev-menor">menores</span></p>
+    {% else %}
+    <p>No hay reportes {% if tipo %}de este tipo{% endif %} todavía.</p>
+    {% endif %}
+</section>
+
+<a class="boton secundario" href="{% url 'documentos:nueva_revision' %}">Nueva revisión</a>
+{% endblock %}

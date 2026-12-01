@@ -10,6 +10,8 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
 from .forms import ApiKeyForm
+from apps.agente.services import resumen_revisiones
+from apps.formato.services import resumen_verificaciones
 from .google_oauth import google
 from .services import (
     borrar_api_key, borrar_token_google, guardar_api_key, guardar_token_google,
@@ -109,3 +111,20 @@ def quitar_api_key(request):
     borrar_api_key(request.session)
     messages.info(request, "Se eliminó la API key de esta sesión.")
     return redirect("usuarios:panel")
+
+
+
+TIPOS_DE_REPORTE = {"agente": "Revisiones del agente", "formato": "Verificaciones de formato"}
+
+
+@login_required
+def reportes(request):
+    """'Mis reportes': revisiones del agente y verificaciones de formato del usuario, de la más reciente a la más antigua."""
+    tipo = request.GET.get("tipo", "")
+    lista = []
+    if tipo in ("", "agente"):
+        lista += resumen_revisiones(request.user)
+    if tipo in ("", "formato"):
+        lista += resumen_verificaciones(request.user)
+    lista.sort(key=lambda reporte: reporte["fecha"], reverse=True)
+    return render(request, "usuarios/reportes.html", {"reportes": lista, "tipo": tipo, "tipos": TIPOS_DE_REPORTE})

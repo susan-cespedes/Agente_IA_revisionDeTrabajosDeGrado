@@ -4,7 +4,8 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 from django.db import transaction
-
+from django.db.models import Count, Q
+from django.urls import reverse
 from .cargador import armar_instrucciones
 from .esquema import SEVERIDADES
 from .models import ObservacionRevision, Revision
@@ -131,3 +132,24 @@ def guardar_revision(usuario, documento_id, titulo, etapa, modalidad, resultado)
             for posicion, o in enumerate(resultado.observaciones, start=1)
         ])
     return revision
+
+
+
+def resumen_revisiones(usuario):
+    """Interfaz pública para 'Mis reportes': las revisiones del usuario en un formato común."""
+    revisiones = usuario.revisiones.annotate(
+        criticas=Count("observaciones", filter=Q(observaciones__severidad="CRITICA")),
+        mayores=Count("observaciones", filter=Q(observaciones__severidad="MAYOR")),
+        menores=Count("observaciones", filter=Q(observaciones__severidad="MENOR")),
+    )
+    return [{
+        "tipo": "agente",
+        "tipo_texto": "Revisión del agente",
+        "fecha": r.creada,
+        "documento": r.nombre_documento,
+        "detalle": f"{r.get_etapa_display()} · {r.get_modalidad_display()}",
+        "conteo": [("critica", r.criticas), ("mayor", r.mayores), ("menor", r.menores)],
+        "simulado": r.simulado,
+        "url": reverse("agente:detalle", args=[r.pk]),
+        "url_pdf": reverse("agente:pdf", args=[r.pk]),
+    } for r in revisiones]

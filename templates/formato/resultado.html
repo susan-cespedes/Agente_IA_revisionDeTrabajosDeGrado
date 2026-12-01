@@ -3,24 +3,25 @@
 {% block contenido %}
 <section class="tarjeta resultado">
     <h1>Verificación de formato</h1>
-    <p><strong>{{ resultado.titulo }}</strong> · Guía UCB 2020</p>
-    {% if resultado.cumple %}
+    <p><strong>{{ verificacion.nombre_documento }}</strong> · Guía UCB 2020</p>
+    <p class="nota">Verificado el {{ verificacion.creada|date:"d/m/Y H:i" }}</p>
+    {% if verificacion.cumple %}
     <div class="aviso aviso-success">El documento cumple las {{ reglas|length }} reglas de formato verificadas.</div>
     {% else %}
     <p class="nota">
-        {{ resultado.incumplimientos|length }} incumplimientos:
-        {{ resultado.conteo.MAYOR }} mayores · {{ resultado.conteo.MENOR }} menores
+        {{ verificacion.cantidad_incumplimientos }} incumplimientos:
+        {{ verificacion.conteo.MAYOR }} mayores · {{ verificacion.conteo.MENOR }} menores
     </p>
     {% endif %}
 </section>
 
-{% if not resultado.cumple %}
+{% if not verificacion.cumple %}
 <section class="tarjeta resultado">
     <h2>Incumplimientos</h2>
-    {% for i in resultado.incumplimientos %}
+    {% for i in verificacion.incumplimientos.all %}
     <article class="observacion sev-{{ i.severidad|lower }}">
         <p class="obs-cabecera">
-            <span class="sev">{{ i.severidad|title }}</span>
+            <span class="sev">{{ i.get_severidad_display }}</span>
             <code>{{ i.regla }}</code> · {{ i.nombre_regla }} · {{ i.seccion }}
         </p>
         {% if i.fragmento %}<blockquote>"{{ i.fragmento }}"</blockquote>{% endif %}
@@ -41,5 +42,6 @@
     </details>
 </section>
 
+<a class="boton" href="{% url 'formato:pdf' verificacion.pk %}">Descargar PDF</a>
 <a class="boton secundario" href="{% url 'documentos:nueva_revision' %}">Verificar otro documento</a>
 {% endblock %}
