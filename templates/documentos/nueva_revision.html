@@ -1,66 +1,118 @@
 {% extends "base.html" %}
 {% block titulo %}Nueva revisión{% endblock %}
 {% block contenido %}
-<section class="tarjeta">
-    <h1>Nueva revisión</h1>
-    <p>Pega el enlace de tu documento. Debe ser un documento nativo de Google Docs (no un Word subido a Drive).</p>
+<style>
+    /* Estilos propios de esta pantalla */
+    .enlace-form { display: flex; gap: 10px; align-items: flex-start; }
+    .enlace-form .campo { flex: 1; }
+    .enlace-form .boton { margin-top: 0; white-space: nowrap; }
+    .doc-resumen { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+                   border-left: 6px solid var(--magenta); text-align: left; }
+    .doc-resumen h2 { margin: 0 0 4px; overflow-wrap: anywhere; }
+    .doc-resumen p { margin: 0; color: #5b6475; }
+    .doc-resumen .boton { margin-top: 0; white-space: nowrap; }
+    .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .acciones .tarjeta { margin-bottom: 0; display: flex; flex-direction: column; }
+    .acciones .tarjeta h2 { font-size: 1.15rem; }
+    .acciones form { display: flex; flex-direction: column; flex: 1; }
+    .acciones form .boton { margin-top: auto; }
+    .acciones .separador { flex: 1; min-height: 16px; }
+    dialog.modal { width: min(860px, 92vw); max-height: 85vh; border: 0; border-radius: 10px; padding: 0; }
+    dialog.modal::backdrop { background: rgba(58, 22, 112, .55); }
+    .modal-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+                      padding: 14px 20px; background: linear-gradient(90deg, var(--magenta), var(--morado)); color: #fff;
+                      position: sticky; top: 0; }
+    .modal-cabecera h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+    .modal-cabecera button { background: var(--rojo); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+    .modal-cuerpo { padding: 16px 20px; }
+    @media (max-width: 760px) {
+      .acciones { grid-template-columns: 1fr; }
+      .enlace-form, .doc-resumen { flex-direction: column; align-items: stretch; }
+    }
+</style>
 
-    <form method="post">
+<section class="tarjeta" style="text-align:left">
+    <h1 style="margin-top:0">Nueva revisión</h1>
+    <p class="nota">Pega el enlace de tu documento. Debe ser un documento nativo de Google Docs (no un Word subido a Drive).</p>
+    <form method="post" class="enlace-form">
         {% csrf_token %}
-        {{ form.enlace.label_tag }}
-        {{ form.enlace }}
-        {% for error in form.enlace.errors %}
-        <p class="error">{{ error }}</p>
-        {% endfor %}
+        <div class="campo">
+            {{ form.enlace }}
+            {% for error in form.enlace.errors %}
+            <p class="error">{{ error }}</p>
+            {% endfor %}
+        </div>
         <button class="boton" type="submit">Leer documento</button>
     </form>
 </section>
 
 {% if documento %}
-<section class="tarjeta resultado">
-    <h2>{{ documento.titulo }}</h2>
-    <p>{{ documento.palabras }} palabras · {{ documento.tablas }} tablas · {{ documento.imagenes }} imágenes</p>
-
-    <h3>Secciones detectadas ({{ documento.secciones|length }})</h3>
-    {% if documento.secciones %}
-    <ul class="secciones">
-        {% for seccion in documento.secciones %}
-        <li class="nivel-{{ seccion.nivel }}">{{ seccion.titulo }}</li>
-        {% endfor %}
-    </ul>
-    {% else %}
-    <div class="aviso aviso-warning">
-        No se detectaron títulos. Usa los estilos "Título 1", "Título 2", etc. de Google Docs
-        para que el agente identifique cada sección.
+<!-- Resumen del documento: el contenido completo se abre en una ventana -->
+<section class="tarjeta doc-resumen">
+    <div>
+        <h2>{{ documento.titulo }}</h2>
+        <p>{{ documento.palabras }} palabras · {{ documento.tablas }} tablas · {{ documento.imagenes }} imágenes · {{ documento.secciones|length }} secciones</p>
     </div>
-    {% endif %}
-
-    <details>
-        <summary>Ver el texto leído</summary>
-        <pre class="texto-leido">{{ documento.texto }}</pre>
-    </details>
+    <button class="boton secundario" type="button" onclick="document.getElementById('ventana-documento').showModal()">Ver documento</button>
 </section>
 
-<section class="tarjeta resultado">
-    <h2>Revisar con el agente</h2>
-    <form method="post" action="{% url 'agente:revisar' %}" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Revisando… puede tardar un par de minutos';">
-        {% csrf_token %}
-        {{ revision_form.documento_id }}
-        {{ revision_form.etapa.label_tag }} {{ revision_form.etapa }}
-        {{ revision_form.modalidad.label_tag }} {{ revision_form.modalidad }}
-        {{ revision_form.modelo.label_tag }} {{ revision_form.modelo }}
-        <button class="boton" type="submit">Revisar documento</button>
-    </form>
-</section>
+{% if not documento.secciones %}
+<div class="aviso aviso-warning">
+    No se detectaron títulos. Usa los estilos "Título 1", "Título 2", etc. de Google Docs
+    para que el agente identifique cada sección.
+</div>
+{% endif %}
 
-<section class="tarjeta resultado">
-    <h2>Verificar formato (Guía UCB 2020)</h2>
-    <p class="nota">Revisa la hoja, los márgenes, la letra, el interlineado, la numeración y las tablas y figuras. No usa el modelo de lenguaje ni consume tokens.</p>
-    <form method="post" action="{% url 'formato:verificar' %}">
-        {% csrf_token %}
-        <input type="hidden" name="documento_id" value="{{ revision_form.initial.documento_id }}">
-        <button class="boton" type="submit">Verificar formato</button>
-    </form>
-</section>
+<!-- Acciones: quedan a la vista sin hacer scroll -->
+<div class="acciones">
+    <section class="tarjeta resultado">
+        <h2>Revisar con el agente</h2>
+        <form method="post" action="{% url 'agente:revisar' %}" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Revisando… puede tardar un par de minutos';">
+            {% csrf_token %}
+            {{ revision_form.documento_id }}
+            {{ revision_form.etapa.label_tag }} {{ revision_form.etapa }}
+            {{ revision_form.modalidad.label_tag }} {{ revision_form.modalidad }}
+            {{ revision_form.modelo.label_tag }} {{ revision_form.modelo }}
+            <div class="separador"></div>
+            <button class="boton" type="submit">Revisar documento</button>
+        </form>
+    </section>
+
+    <section class="tarjeta resultado">
+        <h2>Verificar formato (Guía UCB 2020)</h2>
+        <form method="post" action="{% url 'formato:verificar' %}" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Verificando…';">
+            {% csrf_token %}
+            <input type="hidden" name="documento_id" value="{{ revision_form.initial.documento_id }}">
+            <p class="nota">Revisa la hoja, los márgenes, la letra, el interlineado, la numeración y las tablas y figuras.</p>
+            <p class="nota">No usa el modelo de lenguaje ni consume tokens.</p>
+            <div class="separador"></div>
+            <button class="boton" type="submit">Verificar formato</button>
+        </form>
+    </section>
+</div>
+
+<!-- Ventana (modal) con el documento leído -->
+<dialog class="modal" id="ventana-documento">
+    <div class="modal-cabecera">
+        <h2>{{ documento.titulo }}</h2>
+        <button type="button" onclick="this.closest('dialog').close()">Cerrar</button>
+    </div>
+    <div class="modal-cuerpo resultado">
+        <h3>Secciones detectadas ({{ documento.secciones|length }})</h3>
+        {% if documento.secciones %}
+        <ul class="secciones">
+            {% for seccion in documento.secciones %}
+            <li class="nivel-{{ seccion.nivel }}">{{ seccion.titulo }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="nota">No se detectaron títulos.</p>
+        {% endif %}
+        <details>
+            <summary>Ver el texto leído</summary>
+            <pre class="texto-leido">{{ documento.texto }}</pre>
+        </details>
+    </div>
+</dialog>
 {% endif %}
 {% endblock %}

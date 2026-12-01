@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block titulo %}Verificación de formato{% endblock %}
 {% block contenido %}
+<nav class="barra-acciones">
+    <a class="boton" href="{% url 'formato:pdf' verificacion.pk %}">Descargar PDF</a>
+    <a class="boton secundario" href="{% url 'usuarios:reportes' %}">Mis reportes</a>
+    <a class="boton secundario" href="{% url 'documentos:nueva_revision' %}">Verificar otro documento</a>
+</nav>
+
 <section class="tarjeta resultado">
     <h1>Verificación de formato</h1>
     <p><strong>{{ verificacion.nombre_documento }}</strong> · Guía UCB 2020</p>
@@ -41,7 +47,4 @@
         </table>
     </details>
 </section>
-
-<a class="boton" href="{% url 'formato:pdf' verificacion.pk %}">Descargar PDF</a>
-<a class="boton secundario" href="{% url 'documentos:nueva_revision' %}">Verificar otro documento</a>
 {% endblock %}
